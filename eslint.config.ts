@@ -11,8 +11,7 @@ export default defineConfig([
 		...js.configs.recommended,
 		rules: {
 			"func-style": ["warn", "declaration"],
-			"require-atomic-updates": "error",
-			"arrow-body-style": ["warn", "always"]
+			"require-atomic-updates": "error"
 		},
 		languageOptions: { globals: globals.browser }
 	},

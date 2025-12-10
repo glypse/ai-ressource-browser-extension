@@ -9,16 +9,16 @@ importers:
   .:
     devDependencies:
       '@crxjs/vite-plugin':
-        specifier: ^2.0.3
+        specifier: ^2.3.0
         version: 2.3.0
       '@eslint/js':
         specifier: ^9.39.1
         version: 9.39.1
       '@types/chrome':
-        specifier: ^0.1.1
+        specifier: ^0.1.32
         version: 0.1.32
       '@types/node':
-        specifier: ^24.0.15
+        specifier: ^24.10.2
         version: 24.10.2
       '@types/webextension-polyfill':
         specifier: ^0.12.4
@@ -42,7 +42,7 @@ importers:
         specifier: ^8.49.0
         version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.8.3)
       vite:
-        specifier: ^7.0.5
+        specifier: ^7.2.7
         version: 7.2.7(@types/node@24.10.2)(jiti@2.6.1)
       vite-plugin-zip-pack:
         specifier: ^1.2.4
