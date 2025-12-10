@@ -17,11 +17,8 @@ export default defineManifest({
 	content_scripts: [
 		{
 			js: ["src/content/main.ts"],
-			matches: ["https://*/*"]
+			matches: ["https://chatgpt.com/*"]
 		}
 	],
-	permissions: ["sidePanel", "contentSettings"],
-	side_panel: {
-		default_path: "src/sidepanel/index.html"
-	}
+	permissions: ["scripting", "activeTab", "contentSettings"]
 });
