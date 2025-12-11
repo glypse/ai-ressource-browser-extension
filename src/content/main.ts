@@ -1,3 +1,34 @@
+import { Tiktoken } from "js-tiktoken/lite";
+import o200k_base from "js-tiktoken/ranks/o200k_base";
+
+function getAllText(element: Element) {
+	let text = "";
+	for (const child of element.childNodes) {
+		if (child.nodeType === Node.TEXT_NODE) {
+			text += child.textContent ?? "";
+		} else if (child.nodeType === Node.ELEMENT_NODE) {
+			text += getAllText(child as Element);
+		}
+	}
+	return text;
+}
+
+function getWordsArray(input: string) {
+	const segmenter = new Intl.Segmenter("en", { granularity: "word" });
+	const segments = segmenter.segment(input);
+	const words = Array.from(segments)
+		.filter((segment) => segment.isWordLike)
+		.map((segment) => segment.segment);
+	return words;
+}
+
+/* function getSegmentsArray(input: string) {
+	const segmenter = new Intl.Segmenter("en", { granularity: "word" });
+	const segments = segmenter.segment(input);
+	const words = Array.from(segments).map((segment) => segment.segment);
+	return words.filter((word) => word.trim().length > 0);
+} */
+
 function modifyDOM() {
 	const answers = document.querySelectorAll('[data-turn="assistant"]');
 	answers.forEach((answer) => {
@@ -22,37 +53,12 @@ function modifyDOM() {
 			return;
 		}
 
-		function getAllText(element: Element) {
-			let text = "";
-			for (const child of element.childNodes) {
-				if (child.nodeType === Node.TEXT_NODE) {
-					text += child.textContent ?? "";
-				} else if (child.nodeType === Node.ELEMENT_NODE) {
-					text += getAllText(child as Element);
-				}
-			}
-			return text;
-		}
-
-		function getWordsArray(input: string) {
-			const segmenter = new Intl.Segmenter("en", { granularity: "word" });
-			const segments = segmenter.segment(input);
-			const words = Array.from(segments)
-				.filter((segment) => segment.isWordLike)
-				.map((segment) => segment.segment);
-			return words;
-		}
-
-		function getSegmentsArray(input: string) {
-			const segmenter = new Intl.Segmenter("en", { granularity: "word" });
-			const segments = segmenter.segment(input);
-			const words = Array.from(segments).map((segment) => segment.segment);
-			return words.filter((word) => word.trim().length > 0);
-		}
-
 		const totalText = getAllText(answerDivChild);
-		const textWords = getWordsArray(totalText);
-		const textSegments = getSegmentsArray(totalText);
+
+		// Currently, the free plan on the chatGPT website uses gpt-4o and 4o-mini,
+		// which are using the o200k_base. Hardcoding this isn't perfect, but good enough for now.
+		const enc = new Tiktoken(o200k_base);
+		const tokens = enc.encode(totalText);
 
 		const usedSource = getWordsArray(getAllText(answerDivChildFooter))[0];
 		const displayedTextwWhenUsedSource = "It also used sources, which used a lot more ressources.";
@@ -60,7 +66,7 @@ function modifyDOM() {
 		const div = document.createElement("div");
 		div.className =
 			"injected-div corner-superellipse/1.1 text-xs w-fit relative rounded-[10px] px-3 py-1.5 data-[multiline]:py-3 max-w-[var(--user-chat-width,70%)]"; // Add injected-div for duplicate check
-		div.textContent = `The answer has ${String(totalText.length)} letters, ${String(textSegments.length)} segments (${String(textWords.length)} of those are words).`;
+		div.textContent = `The answer contains ${String(tokens.length)} tokens.`;
 		if (usedSource) {
 			div.textContent += " " + displayedTextwWhenUsedSource;
 		}

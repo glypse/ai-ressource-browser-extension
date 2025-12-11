@@ -24,5 +24,8 @@
 		"vite": "^7.2.7",
 		"vite-plugin-zip-pack": "^1.2.4",
 		"webextension-polyfill": "^0.12.0"
+	},
+	"dependencies": {
+		"js-tiktoken": "^1.0.21"
 	}
 }
