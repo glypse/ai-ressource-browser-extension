@@ -26,6 +26,7 @@
 		"webextension-polyfill": "^0.12.0"
 	},
 	"dependencies": {
+		"@genai-impact/ecologits.js": "^2.0.5",
 		"js-tiktoken": "^1.0.21"
 	}
 }

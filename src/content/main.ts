@@ -1,3 +1,4 @@
+import ecologits from "@genai-impact/ecologits.js";
 import { Tiktoken } from "js-tiktoken/lite";
 import o200k_base from "js-tiktoken/ranks/o200k_base";
 
@@ -59,6 +60,7 @@ function modifyDOM() {
 		// which are using the o200k_base. Hardcoding this isn't perfect, but good enough for now.
 		const enc = new Tiktoken(o200k_base);
 		const tokens = enc.encode(totalText);
+		const impact = tokensToImpact(tokens.length);
 
 		const usedSource = getWordsArray(getAllText(answerDivChildFooter))[0];
 		const displayedTextwWhenUsedSource = "It also used sources, which used a lot more ressources.";
@@ -66,7 +68,7 @@ function modifyDOM() {
 		const div = document.createElement("div");
 		div.className =
 			"injected-div corner-superellipse/1.1 text-xs w-fit relative rounded-[10px] px-3 py-1.5 data-[multiline]:py-3 max-w-[var(--user-chat-width,70%)]"; // Add injected-div for duplicate check
-		div.textContent = `The answer contains ${String(tokens.length)} tokens.`;
+		div.textContent = `The answer contains ${String(tokens.length)} tokens. Impacts: ${JSON.stringify(impact)}`;
 		if (usedSource) {
 			div.textContent += " " + displayedTextwWhenUsedSource;
 		}
@@ -98,3 +100,9 @@ observer.observe(document.body, {
 	childList: true,
 	subtree: true
 });
+
+function tokensToImpact(tokensAmount: number) {
+	const impacts = ecologits.computeLlmImpacts("openai", "gpt-4o", tokensAmount, 5000); // Suppose average reponse time for now
+	console.log(impacts);
+	return impacts;
+}

@@ -8,7 +8,8 @@ import { name, version } from "./package.json";
 export default defineConfig({
 	resolve: {
 		alias: {
-			"@": path.resolve(__dirname, "src")
+			"@": path.resolve(__dirname, "src"),
+			"node-fetch": path.resolve(__dirname, "src/fetch-polyfill.ts")
 		}
 	},
 	plugins: [crx({ manifest }), zip({ outDir: "release", outFileName: `crx-${name}-${version}.zip` })],
