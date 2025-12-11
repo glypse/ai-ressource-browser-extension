@@ -16,6 +16,12 @@ function modifyDOM() {
 			return;
 		}
 
+		const answerDivChildFooter = answerDiv.children.item(1);
+		if (!answerDivChildFooter) {
+			console.error("Answer element doesn't have the nested target child element");
+			return;
+		}
+
 		function getAllText(element: Element) {
 			let text = "";
 			for (const child of element.childNodes) {
@@ -48,11 +54,17 @@ function modifyDOM() {
 		const textWords = getWordsArray(totalText);
 		const textSegments = getSegmentsArray(totalText);
 
+		const usedSource = getWordsArray(getAllText(answerDivChildFooter))[0];
+		const displayedTextwWhenUsedSource = "It also used sources, which used a lot more ressources.";
+
 		const div = document.createElement("div");
-		div.className = "injected-div"; // Add class for duplicate check
-		div.textContent = `The answer has ${String(totalText.length)} letters, ${String(textSegments.length)} segments (${String(textWords.length)} of those are words)`;
-		div.style.cssText =
-			"background-color: orange; color: black; font-weight: bold; padding: 10px; box-sizing: border-box;";
+		div.className =
+			"injected-div corner-superellipse/1.1 text-xs w-fit relative rounded-[10px] px-3 py-1.5 data-[multiline]:py-3 max-w-[var(--user-chat-width,70%)]"; // Add injected-div for duplicate check
+		div.textContent = `The answer has ${String(totalText.length)} letters, ${String(textSegments.length)} segments (${String(textWords.length)} of those are words).`;
+		if (usedSource) {
+			div.textContent += " " + displayedTextwWhenUsedSource;
+		}
+		div.style.cssText = "background-color: var(--green-theme-user-msg-bg);";
 
 		answerDiv.appendChild(div);
 	});
