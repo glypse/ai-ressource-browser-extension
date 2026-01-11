@@ -14,14 +14,14 @@ function getAllText(element: Element) {
 	return text;
 }
 
-function getWordsArray(input: string) {
+/* function getWordsArray(input: string) {
 	const segmenter = new Intl.Segmenter("en", { granularity: "word" });
 	const segments = segmenter.segment(input);
 	const words = Array.from(segments)
 		.filter((segment) => segment.isWordLike)
 		.map((segment) => segment.segment);
 	return words;
-}
+} */
 
 /* function getSegmentsArray(input: string) {
 	const segmenter = new Intl.Segmenter("en", { granularity: "word" });
@@ -30,12 +30,32 @@ function getWordsArray(input: string) {
 	return words.filter((word) => word.trim().length > 0);
 } */
 
+function dynamicToFixed(num: number, minConsecutiveNonZero = 2): string {
+	let precision = 0;
+	const maxPrecision = 10; // Safety limit to prevent infinite loop
+	while (precision <= maxPrecision) {
+		const str = num.toFixed(precision);
+		const decimalPart = str.split(".")[1] || "";
+		let count = 0;
+		for (const char of decimalPart) {
+			if (char !== "0") {
+				count++;
+				if (count >= minConsecutiveNonZero) {
+					return str;
+				}
+			} else {
+				count = 0;
+			}
+		}
+		precision++;
+	}
+	// Fallback if no consecutive non-zero found within maxPrecision
+	return num.toFixed(2);
+}
+
 function modifyDOM() {
 	const answers = document.querySelectorAll('[data-turn="assistant"]');
 	answers.forEach((answer) => {
-		// Check if already modified to avoid duplicates
-		if (answer.querySelector(".injected-div")) return;
-
 		const answerDiv = answer.children.item(1)?.children.item(0);
 		if (!answerDiv) {
 			console.error("Answer element doesn't have the target child element");
@@ -56,25 +76,44 @@ function modifyDOM() {
 
 		const totalText = getAllText(answerDivChild);
 
-		// Currently, the free plan on the chatGPT website uses gpt-4o and 4o-mini,
+		// Currently, the free plan on the chatGPT website uses gpt-5 falling back to gpt-4o,
 		// which are using the o200k_base. Hardcoding this isn't perfect, but good enough for now.
 		const enc = new Tiktoken(o200k_base);
 		const tokens = enc.encode(totalText);
 		const impact = tokensToImpact(tokens.length);
 
-		const usedSource = getWordsArray(getAllText(answerDivChildFooter))[0];
+		const footerText = getAllText(answerDivChildFooter);
+		const usedSource = footerText.includes("Sources") || footerText.includes("Quellen");
 		const displayedTextwWhenUsedSource = "It also used sources, which used a lot more ressources.";
 
-		const div = document.createElement("div");
-		div.className =
-			"injected-div corner-superellipse/1.1 text-xs w-fit relative rounded-[10px] px-3 py-1.5 data-[multiline]:py-3 max-w-[var(--user-chat-width,70%)]"; // Add injected-div for duplicate check
-		div.textContent = `The answer contains ${String(tokens.length)} tokens. Impacts: ${JSON.stringify(impact)}`;
-		if (usedSource) {
-			div.textContent += " " + displayedTextwWhenUsedSource;
-		}
-		div.style.cssText = "background-color: var(--green-theme-user-msg-bg);";
+		const energy = dynamicToFixed(impact.energy.value) + impact.energy.unit;
+		const gwp = dynamicToFixed(impact.gwp.value) + impact.gwp.unit;
+		const water = impact.energy.value * 3.908;
 
-		answerDiv.appendChild(div);
+		const bulbSentence = `That's like using a modern LED bulb for ${dynamicToFixed(5 / impact.energy.value / 60)} minutes.`;
+		const toiletSentence = `That's equivalent to flushing the toilet ${dynamicToFixed(water / 9)} times.`;
+		const trainSentence = `That's like riding an electric train for ${dynamicToFixed(impact.gwp.value / 10)}km.`;
+		const equivalentSentences = [bulbSentence, toiletSentence, trainSentence];
+
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+		const existingDiv = answer.querySelector(".injected-div") as HTMLElement | null;
+		let injectedDiv: HTMLElement;
+		if (existingDiv) {
+			injectedDiv = existingDiv;
+		} else {
+			injectedDiv = document.createElement("div");
+			injectedDiv.className =
+				"injected-div corner-superellipse/1.1 text-xs w-fit relative rounded-[10px] px-3 py-1.5 data-[multiline]:py-3 max-w-[var(--user-chat-width,70%)]";
+			injectedDiv.style.cssText = "background-color: var(--green-theme-user-msg-bg);";
+			answerDiv.appendChild(injectedDiv);
+		}
+
+		injectedDiv.textContent = `The answer contains ${String(tokens.length)} tokens.`;
+		injectedDiv.textContent += " " + `That's ${energy}, ${dynamicToFixed(water)}L of water or ${gwp}.`;
+		injectedDiv.textContent += " " + equivalentSentences[Math.floor(Math.random() * equivalentSentences.length)];
+		if (usedSource) {
+			injectedDiv.textContent += " " + displayedTextwWhenUsedSource;
+		}
 	});
 }
 
@@ -98,11 +137,12 @@ const observer = new MutationObserver((mutations) => {
 
 observer.observe(document.body, {
 	childList: true,
-	subtree: true
+	subtree: true,
+	attributes: true,
+	characterData: true
 });
 
 function tokensToImpact(tokensAmount: number) {
 	const impacts = ecologits.computeLlmImpacts("openai", "gpt-4o", tokensAmount, 5000); // Suppose average reponse time for now
-	console.log(impacts);
 	return impacts;
 }
